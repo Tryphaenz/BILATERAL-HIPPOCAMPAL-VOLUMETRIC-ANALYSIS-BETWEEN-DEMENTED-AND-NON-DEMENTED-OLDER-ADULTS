@@ -1,0 +1,16 @@
+# Core analysis (tested with these or newer)
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10
+matplotlib>=3.7
+scikit-learn>=1.3
+# Image processing stages (N4 correction, mask volumes, QC montage)
+SimpleITK>=2.2
+# jupyter to run the notebook
+notebook>=7.0
+
+# HippoDeep is cloned from GitHub by the notebook. Its own dependencies are
+# PyTorch, nibabel and scipy; install them as described in its README:
+# https://github.com/bthyreau/hippodeep_pytorch
+#
+# After a successful run, record your exact versions with:  pip freeze > requirements-lock.txt

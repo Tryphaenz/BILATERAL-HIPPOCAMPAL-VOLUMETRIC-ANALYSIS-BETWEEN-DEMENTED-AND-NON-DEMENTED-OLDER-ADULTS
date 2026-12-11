@@ -1,0 +1,24 @@
+# OASIS data and anything derived from individual scans: never commit
+data/
+work/
+outputs/private/
+hippodeep_pytorch/
+*.nii
+*.nii.gz
+*.img
+*.hdr
+*.nifti
+*.mgz
+# subject-level tables and QC images
+matched_cohort.csv
+cohort_volumes.csv
+qc_table.csv
+qc_montage*.png
+*matched_40*
+tightly_multivariate*
+# Python / Jupyter
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
