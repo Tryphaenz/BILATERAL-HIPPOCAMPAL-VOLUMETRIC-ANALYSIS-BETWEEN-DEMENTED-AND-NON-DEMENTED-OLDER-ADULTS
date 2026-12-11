@@ -1,112 +1,91 @@
-# GC-MS Compound Screening for Neurotoxicity Relevance
+A reproducible pipeline that compares bilateral hippocampal volume between 20 matched pairs of demented and non-demented adults from OASIS-2 (baseline visit only). It covers cohort matching, N4 bias-field correction, automated hippocampal segmentation with HippoDeep, volume extraction, segmentation quality control and paired statistics.
 
-A small, reproducible workflow that takes compounds identified by GC-MS (NIST library matches), calculates basic physicochemical descriptors with RDKit, applies a rule-of-thumb screen for passive blood-brain barrier (BBB) entry, and organises a literature check for neurotoxicity evidence.
+Author: Tryphaena Kuhuodu Ojei (BSc Anatomy, University of Port Harcourt)
+Status: independent portfolio project. The work has not been peer reviewed.
 
-**Author:** Tryphaena Kuhuodu Ojei
-**Status:** Work in progress (literature columns partly completed)
+Data are not included in this repository. OASIS-2 must be downloaded from the OASIS website under its data use terms. See Data and ethics.
 
-> **This is a screening and literature-organisation exercise, not a toxicity prediction.** Nothing here shows that any compound is, or is not, neurotoxic.
+Question
 
----
+Is hippocampal volume lower in people with dementia than in matched non-demented controls, and does the difference survive adjustment for education, age and head size?
 
-## What this project does
+Design
+Item	Choice
+Dataset	OASIS-2 (longitudinal MRI), first visit (MR1) only, so the design is cross-sectional
+Groups	Demented vs non-demented (control)
+Matching	20 pairs, 1:1 nearest neighbour on sex (exact), age (within 4 years) and estimated total intracranial volume (eTIV)
+Pre-processing	N4 bias-field correction (SimpleITK) on one scan per subject
+Segmentation	HippoDeep (deep-learning hippocampal segmentation), left and right
+Volumes	Voxel count x voxel volume; reported in mm3 and as % of eTIV
+Quality control	Disconnected-component count, left-right asymmetry, within-group robust z-score, and visual review of every subject plus checks of flagged cases in 3D Slicer
+Statistics	Paired t-test, Wilcoxon signed-rank, paired effect size (dz), Benjamini-Hochberg FDR, and a paired-difference regression adjusted for education, age and eTIV
+Results
 
-1. Takes a list of compound names and SMILES strings.
-2. Computes, for each compound, with RDKit:
-   - Molecular weight (`MW`, g/mol)
-   - Crippen logP (`logP`)
-   - Topological polar surface area (`TPSA`, Å²)
-3. Flags each compound as having a *potentially favourable* or *potentially unfavourable* physicochemical profile for passive brain entry, using this rule of thumb:
+All differences are control minus demented. The main analysis has 19 pairs: one pair was excluded after visual QC because the demented subject's segmentation had clearly failed (left hippocampus in three fragments, strongly asymmetric), and that subject's matched control was removed with it.
 
-   | Descriptor | Favourable if |
-   |---|---|
-   | MW | < 450 |
-   | TPSA | < 90 Å² |
-   | logP | 1 to 5 |
+Main analysis (19 pairs)
 
-4. Generates a PubMed search link per compound (compound name AND neurotoxicity / brain / neuron / cerebellum).
-5. Records, by hand, the evidence found: neurotoxicity evidence, neurobehavioural evidence, direction of effect, model/species, and reference.
+Measure	Difference	95% CI	p
+Total hippocampal volume	1147 mm3	480 to 1815	0.0020
+Left hippocampus	567 mm3	n/a	0.0017
+Right hippocampus	580 mm3	n/a	0.0038
+Asymmetry index	no difference	n/a	0.97
+Effect size for total volume: dz = 0.83 (large). The Wilcoxon test agrees with the paired t-test. FDR-adjusted p-values are about 0.004 to 0.005.
+Adjusted for education, age and eTIV (volume as % of eTIV): difference 0.054 percentage points (95% CI -0.004 to 0.111), p = 0.066. The direction and size of the effect hold, but the adjusted result does not reach conventional significance with this sample.
 
-## Repository contents
+Sensitivity analyses
 
-| Path | Description |
-|---|---|
-| `gcms_neurotoxicity.ipynb` | Notebook showing the **initial** calculation from the raw input (descriptors, BBB screen, PubMed links) |
-| `build_results_table.py` | Script that regenerates the **final** results table (all 13 columns) |
-| `data/compounds.csv` | Raw input exactly as used in the notebook: `NAME`, `SMILES` |
-| `results/results.xlsx` | Final annotated table (sheet `RESULTS_CORRECTED`) plus a `dictionary` sheet defining every column |
-| `results/results.csv` | Same table as CSV, so GitHub can display it in the browser |
+Version	Pairs	Raw p (paired t)	Adjusted effect, % eTIV (95% CI)	Adjusted p
+All pairs	20	0.0011	0.061 (0.002 to 0.119)	0.043
+Main (one failed pair removed)	19	0.0024	0.054 (-0.004 to 0.111)	0.066
+Also removed a mildly under-segmented pair	18	0.0001	0.083 (0.030 to 0.135)	0.0045
 
-## Results columns
+The raw group difference is stable across all three versions. The adjusted p-value moves above and below 0.05 depending on which pairs are kept, so treat the adjusted result as suggestive and not conclusive.
 
-| Column | Meaning |
-|---|---|
-| `NAME` | Compound name from the NIST library |
-| `identification_confidence` | How far the identification can be trusted |
-| `SMILES` | Structure written as text (corrected where needed, see below) |
-| `MW`, `logP`, `TPSA` | RDKit-calculated descriptors |
-| `BBB_permeability_screening` | Rule-of-thumb passive brain-entry flag |
-| `pubmed_search` | PubMed search link used |
-| `neurotoxicity_evidence` | Evidence of harmful nervous system effects |
-| `neurobehavioural_evidence` | Effects on learning, behaviour and memory |
-| `effect_direction` | Direction of the reported effect |
-| `model_or_species` | Study model |
-| `reference` | Citation(s) |
+Cognition (exploratory)
 
-The `dictionary` sheet in `results/results.xlsx` gives full definitions.
+MMSE was analysed within each group, because a pooled correlation mostly restates the group difference. Demented group: rho = 0.41 (p = 0.078). Control group: rho = -0.28 (p = 0.24). Neither is significant.
+Comparing CDR 0.5 (n = 15) with CDR 1.0 (n = 4) within the demented group gave p = 0.037. This is exploratory and fragile: it was 0.064 with 20 pairs and 0.046 with 18.
+Limitations
+Cross-sectional design. The data show that volume is lower in the demented group. They cannot show that atrophy occurred over time.
+Education was not a matching variable. In the 19-pair sample, controls had about 15.2 years of education and demented participants about 12.7 (p = 0.015). The adjusted model accounts for this, but residual confounding is possible.
+Small sample. With 19 pairs the confidence intervals are wide, and the adjusted result depends on which pairs are included.
+Matching method. Matching is greedy. Features are standardised within each candidate pool, so distances are not strictly comparable across pairs. A maximum eTIV difference is defined in the code but not enforced. The cohort is kept as originally generated so the analysis stays reproducible.
+Segmentation checks are partial. Every subject was reviewed on a single-slice montage, and flagged subjects were inspected in 3D Slicer. A few other flagged subjects were not inspected in 3D. The automated segmentation was not compared with manual tracing or a second tool, so absolute volumes may be biased.
+One scan per subject. The first scan file found in each subject's raw folder was used. Averaging several scans would reduce noise.
+Exploratory subgroup results (CDR, MMSE) were not planned in advance and should not be over-interpreted.
+Repository contents
+hippocampal_volumetry_reproducible.ipynb   full pipeline, one notebook
+requirements.txt                           Python dependencies
+.gitignore                                 blocks all data and subject-level files
+README.md                                  this file
 
-## How to run
+Everything under data/, work/, outputs/private/ and hippodeep_pytorch/ is git-ignored on purpose.
 
-Requires Python 3.9+ (developed on Python 3.14).
+How to reproduce
+Request and download OASIS-2 (MRI and the demographics spreadsheet) from the OASIS website, and accept its data use terms.
+Place the files as described in the first cell of the notebook (data/).
+Create an environment and install dependencies:
+bash
+pip install -r requirements.txt
+Open the notebook. In the STAGES setting, switch stages on or off. Run N4 and HippoDeep on one or two subjects first, because they are the slowest steps.
+The notebook stops after quality control so you can review the montage. Set the exclusions in EXCLUDE_PAIRS, then run the statistics stage.
 
-```bash
-pip install rdkit pandas openpyxl jupyter
-```
+The statistics stage runs on a volumes table alone. It does not need the scans.
 
-**Regenerate the final table** (no input file needed):
+Data and ethics
+Data come from OASIS-2 (Open Access Series of Imaging Studies). Use is limited to non-commercial academic purposes, and no attempt may be made to identify participants.
+This repository contains no OASIS data or derivatives: no scans, masks, N4 images, subject-level tables, QC images or subject-ID lists. Only code and aggregate results are shared.
+Acknowledgement: Data were provided in part by OASIS-2: Longitudinal: Principal Investigators: D. Marcus, R. Buckner, J. Csernansky, J. Morris; P50 AG05681, P01 AG03991, P01 AG026276, R01 AG021910, P20 MH071616, U24 RR021382.
+References
+Fedorov, A. et al. (2012). 3D Slicer as an image computing platform for the Quantitative Imaging Network. Magnetic Resonance Imaging, 30(9), 1323-1341. https://doi.org/10.1016/j.mri.2012.05.001
+Marcus, D. S. et al. (2010). Open access series of imaging studies: longitudinal MRI data in nondemented and demented older adults. Journal of Cognitive Neuroscience, 22(12), 2677-2684. https://doi.org/10.1162/jocn.2009.21407
+Thyreau, B. et al. (2018). Segmentation of the hippocampus by transferring algorithmic knowledge for large cohort processing. Medical Image Analysis, 43, 214-228. https://doi.org/10.1016/j.media.2017.11.004 (code: https://github.com/bthyreau/hippodeep_pytorch, MIT licence)
+Tustison, N. J. et al. (2010). N4ITK: improved N3 bias correction. IEEE Transactions on Medical Imaging, 29(6), 1310-1320. https://doi.org/10.1109/TMI.2010.2046908
+Acknowledgements
 
-```bash
-python build_results_table.py
-```
+The README and notebook were drafted with assistance from Claude (Anthropic) and reviewed and verified by the author.
 
-This writes `results/results.xlsx` and `results/results.csv`. The curated SMILES and literature fields are stored in the `COMPOUNDS` list at the top of the script. Edit that list to update the review, then rerun.
+Contact
 
-**View the initial calculation:**
-
-```bash
-jupyter notebook gcms_neurotoxicity.ipynb
-```
-
-The notebook expects `data/compounds.csv` relative to the repository root.
-
-## Manual corrections (please read)
-
-The notebook performs the initial calculation from the raw `data/compounds.csv`. The final table was then corrected and annotated, and `build_results_table.py` produces that final version. **The notebook's own output therefore differs from the final table.** The differences are:
-
-1. **Pyridine, 3-(1-methyl-2-piperidinyl)-, (S)-:** the SMILES in the input CSV was the structure of nicotine (pyrrolidine ring), not a piperidine, so the notebook's main table shows MW 162.2 for this compound. It was replaced with `CN1CCCCC1c1cccnc1`, giving MW 176.3, logP 2.24, TPSA 16.1. The name was annotated "(N-methylanabasine)". Stereochemistry was not encoded in the corrected SMILES.
-2. **17-Pentatriacontene:** the double bond in the input SMILES was at C18=C19. It was moved to C17=C18 to match the name.
-3. **Blank row** in the input CSV was removed.
-4. **`BBB_permeability_screening`** uses the wording "Potentially favourable / unfavourable physicochemical profile" (the notebook uses "possible / less likely"). The thresholds are identical. The arsenic compound is marked "not assessed".
-5. **`identification_confidence` and the literature columns** (`neurotoxicity_evidence`, `neurobehavioural_evidence`, `effect_direction`, `model_or_species`, `reference`) were filled in manually from the literature.
-
-## Important limitations
-
-- **Tentative identifications.** Compounds are NIST library matches only. They were not confirmed with authentic standards or retention indices. One entry is flagged `doubtful` in `identification_confidence`.
-- **Possible analytical artefacts.** Several silicon-containing compounds (trimethylsilyl derivatives, silicic acid esters) may come from the column, septum, or sample preparation rather than the sample. Their origin needs verification before any biological interpretation.
-- **Crude BBB rule.** The MW/TPSA/logP rule ignores active transport, efflux (e.g. P-gp), metabolism and protein binding. Calculated descriptors are unreliable for metalloid compounds, so the arsenic compound is marked "not assessed".
-- **Indirect evidence.** Where no study on the exact compound was found, the table cites a *related* compound (for example nicotine or anabasine) and says so. Treat those rows as context, not evidence for the compound itself.
-- **Literature search is not systematic.** PubMed links are starting points. "No relevant evidence found" means nothing was found in a limited search, not that the compound is safe.
-
-## Citation and licence
-
-If you use this work, please cite this repository and the underlying GC-MS study:
-
-> O. K. T. I. O. J. C. O. (2026). GC-MS Phytochemical Analysis of Smokeless Tobacco (SNUFF) Used in Port Harcourt. *Chemical Science International Journal*, 35(5), 85–93. https://doi.org/10.9734/CSJI/2026/v35i51061
-
-Code licence: MIT (see the `LICENSE` file).
-
-## Contact
-
-Tryphaena Kuhuodu Ojei
-Email: tkuhuodu194@uniport.edu.ng
-ORCID: [0009-0002-3716-9398](https://orcid.org/0009-0002-3716-9398)
+Tryphaena Kuhuodu Ojei, Port Harcourt, Nigeria. Email: tkuhuodu194@uniport.edu.ng
